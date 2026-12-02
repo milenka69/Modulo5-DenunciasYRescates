@@ -17,6 +17,22 @@ export function rescatesEnMemoria(lista = []) {
       return { rescate }
     },
     async eliminar(id) { const i = lista.findIndex((r) => r.id === id); if (i >= 0) lista.splice(i, 1) },
+    async buscar(id) { return lista.find((r) => r.id === id) ?? null },
+    async listar() { return [...lista].sort((a, b) => b.id - a.id) },
+    async cambiarEstado(id, estado) { const r = lista.find((x) => x.id === id); if (r) r.estado = estado },
+  }
+}
+
+// HU-06: intervenciones (resultado de cada salida a terreno).
+export function intervencionesEnMemoria(lista = []) {
+  return {
+    lista,
+    async crear(datos) {
+      const intervencion = { id: Math.max(0, ...lista.map((i) => i.id)) + 1, ...datos }
+      lista.push(intervencion)
+      return intervencion
+    },
+    async listar(rescateId) { return lista.filter((i) => i.rescate_id === rescateId).sort((a, b) => b.id - a.id) },
   }
 }
 

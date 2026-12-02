@@ -5,8 +5,8 @@ import dotenv from 'dotenv'
 import mongoose from 'mongoose'
 import { fileURLToPath } from 'node:url'
 import { routerRescates } from './rescates/router.js'
-import { rescatesEnMemoria, denunciasEnMemoria } from './rescates/memoria.js'
-import { rescatesEnMongo, prepararMongo } from './rescates/mongo.js'
+import { rescatesEnMemoria, denunciasEnMemoria, intervencionesEnMemoria } from './rescates/memoria.js'
+import { rescatesEnMongo, intervencionesEnMongo, prepararMongo } from './rescates/mongo.js'
 import { denunciasDesdeMongo } from './rescates/denunciasMongo.js'
 import { animalesDesdeNucleo } from './rescates/nucleoAnimales.js'
 
@@ -105,6 +105,7 @@ app.delete('/api/auth/sesiones/actual',(req,res) => { sessions.delete(idOf(req))
 // HU-05: equipos y asignación de rescates (solo funcionario). Los repositorios se pueden reemplazar en pruebas.
 export const repos = {
   rescates: process.env.MONGODB_URI ? rescatesEnMongo() : rescatesEnMemoria(),
+  intervenciones: process.env.MONGODB_URI ? intervencionesEnMongo() : intervencionesEnMemoria(),
   denuncias: process.env.MONGODB_URI ? denunciasDesdeMongo : denunciasEnMemoria([]),
   animales: animalesDesdeNucleo(nucleoUrl, process.env.NUCLEO_ANIMALES_PATH || undefined),
 }

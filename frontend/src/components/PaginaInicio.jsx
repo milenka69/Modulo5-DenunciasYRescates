@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from 'react'
 import './PaginaInicio.css'
 import RegistroDenuncia from './RegistroDenuncia.jsx'
+import RegistroResultadoRescate from './RegistroResultadoRescate.jsx'
 
 export default function PaginaInicio({ usuario, error }) {
   const esFuncionario = usuario.perfil === 'funcionario'
   const [mostrarFormulario, setMostrarFormulario] = useState(false)
+  const [mostrarResultado, setMostrarResultado] = useState(false)
   const [denuncias, setDenuncias] = useState([])
 
   const cargarDenuncias = useCallback(async () => {
@@ -55,6 +57,19 @@ export default function PaginaInicio({ usuario, error }) {
             </button>
           </div>
         )}
+
+        {esFuncionario && (
+          <div className="inicio-accion">
+            <button
+              type="button"
+              className="inicio-boton"
+              onClick={() => setMostrarResultado(!mostrarResultado)}
+            >
+              <span aria-hidden="true">{mostrarResultado ? '✕' : '✔'}</span>{' '}
+              {mostrarResultado ? 'Cerrar formulario' : 'Registrar resultado de rescate'}
+            </button>
+          </div>
+        )}
       </section>
 
       {error && <p className="inicio-error" role="alert">{error}</p>}
@@ -62,6 +77,12 @@ export default function PaginaInicio({ usuario, error }) {
       {!esFuncionario && mostrarFormulario && (
         <section className="inicio-formulario" aria-label="Formulario de registro de denuncia">
           <RegistroDenuncia usuario={usuario} onDenunciaCreada={manejarDenunciaCreada} />
+        </section>
+      )}
+
+      {esFuncionario && mostrarResultado && (
+        <section className="inicio-formulario" aria-label="Formulario de resultado del rescate">
+          <RegistroResultadoRescate usuario={usuario} />
         </section>
       )}
 

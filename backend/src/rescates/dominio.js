@@ -4,6 +4,7 @@
 export const ESTADOS_RESCATE_ACTIVOS = ['pendiente', 'en_camino', 'rescatado']
 export const ESTADOS_DENUNCIA_CERRADOS = ['descartada', 'resuelta', 'cerrada']
 export const FORMATO_ID_ANIMAL = /^[A-Za-z0-9-]{3,40}$/
+export const RESULTADOS_INTERVENCION = ['Rescatado', 'No encontrado', 'Fallecido', 'Derivado a veterinario']
 
 export const EQUIPOS = [
   { id: 1, nombre: 'Equipo Alfa', integrantes: 3 },
@@ -73,4 +74,85 @@ export async function asignarEquipo(denunciaId, datos, { denuncias, rescates, an
     return error(503, 'DENUNCIAS_NO_DISPONIBLE', 'No se pudo actualizar la denuncia. Inténtalo nuevamente.')
   }
   return { rescate: resultado.rescate }
+}
+
+// ---- HU-06: registrar el resultado del rescate ----
+
+// Lista los rescates (más nuevos primero) con el estado actual de su denuncia.
+export async function listarRescates({ rescates, denuncias }) {
+  const todos = await rescates.listar()
+  return Promise.all(todos.map(async (r) => {
+    const denuncia = await denuncias.buscar(r.denuncia_id)
+    const equipo = EQUIPOS.find((e) => e.id === r.equipo_id)
+    return {
+      id: r.id, denuncia_id: r.denuncia_id, equipo_nombre: equipo?.nombre ?? null,
+      lugar: r.lugar, estado_rescate: r.estado, estado: denuncia?.estado ?? null,
+    }
+  }))
+}
+
+// Devuelve { detalle } o { error }. `estado` es el estado de la denuncia (asignada, en_terreno...).
+export async function consultarEstadoRescate(rescateId, { rescates, denuncias, intervenciones }) {
+  if (!Number.isInteger(rescateId)) return error(404, 'RESCATE_NO_ENCONTRADO', 'El rescate no existe.')
+  const rescate = await rescates.buscar(rescateId)
+  if (!rescate) return error(404, 'RESCATE_NO_ENCONTRADO', `No existe un rescate con id ${rescateId}.`)
+  const denuncia = await denuncias.buscar(rescate.denuncia_id)
+  const equipo = EQUIPOS.find((e) => e.id === rescate.equipo_id) ?? null
+  return {
+    detalle: {
+      rescate_id: rescate.id, denuncia_id: rescate.denuncia_id, estado: denuncia?.estado ?? null,
+      estado_rescate: rescate.estado, equipo, lugar: rescate.lugar, animal_id: rescate.animal_id ?? null,
+      intervenciones: await intervenciones.listar(rescate.id),
+    },
+  }
+}
+
+const esFechaValida = (f) =>
+  typeof f === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f) && new Date(f + 'T00:00:00Z').toISOString().slice(0, 10) === f
+
+// PATCH /rescates/:id/estado. Dos usos:
+//   { estado: 'en_terreno' }                                                -> iniciar (asignada -> en_terreno)
+//   { estado: 'en_terreno', fechaIntervencion, resultado, observaciones }   -> guardar una intervención
+// Devuelve { resultado } o { error }.
+export async function actualizarEstadoRescate(rescateId, datos, { rescates, denuncias, intervenciones }) {
+  if (!Number.isInteger(rescateId)) return error(404, 'RESCATE_NO_ENCONTRADO', 'El rescate no existe.')
+  const rescate = await rescates.buscar(rescateId)
+  if (!rescate) return error(404, 'RESCATE_NO_ENCONTRADO', `No existe un rescate con id ${rescateId}.`)
+
+  const { estado, fechaIntervencion, resultado, observaciones } = datos || {}
+  if (estado !== 'en_terreno') return error(422, 'DATO_INVALIDO', "El campo 'estado' debe ser 'en_terreno'.")
+
+  const denuncia = await denuncias.buscar(rescate.denuncia_id)
+  if (!denuncia) return error(404, 'DENUNCIA_NO_ENCONTRADA', `No existe una denuncia con id ${rescate.denuncia_id}.`)
+
+  const registraIntervencion = fechaIntervencion !== undefined || resultado !== undefined || observaciones !== undefined
+
+  if (!registraIntervencion) { // Iniciar la intervención
+    if (denuncia.estado !== 'asignada') {
+      return error(409, 'ESTADO_INVALIDO', `La denuncia está '${denuncia.estado}'. Solo se puede iniciar una denuncia 'asignada'.`)
+    }
+    const estadoAnterior = rescate.estado // se guarda antes de cambiarlo, por si hay que revertir
+    await rescates.cambiarEstado(rescate.id, 'en_camino')
+    try {
+      await denuncias.cambiarEstado(denuncia.id, 'en_terreno')
+    } catch {
+      await rescates.cambiarEstado(rescate.id, estadoAnterior) // no dejar el rescate adelantado respecto a la denuncia
+      return error(503, 'DENUNCIAS_NO_DISPONIBLE', 'No se pudo actualizar la denuncia. Inténtalo nuevamente.')
+    }
+    return { resultado: { mensaje: 'La intervención ha comenzado.', rescate_id: rescate.id, estado: 'en_terreno', estado_rescate: 'en_camino' } }
+  }
+
+  // Guardar una intervención
+  if (denuncia.estado !== 'en_terreno') return error(409, 'ESTADO_INVALIDO', 'Primero debes iniciar la intervención.')
+  if (!fechaIntervencion || !resultado) return error(422, 'DATO_INVALIDO', 'Debes completar la fecha y el resultado de la intervención.')
+  if (!esFechaValida(fechaIntervencion)) return error(422, 'DATO_INVALIDO', 'La fecha de intervención no es válida (formato AAAA-MM-DD).')
+  if (!RESULTADOS_INTERVENCION.includes(resultado)) return error(422, 'DATO_INVALIDO', `El resultado debe ser uno de: ${RESULTADOS_INTERVENCION.join(', ')}.`)
+  if (observaciones !== undefined && typeof observaciones !== 'string') return error(422, 'DATO_INVALIDO', 'Las observaciones deben ser texto.')
+  if ((observaciones ?? '').trim().length > 1000) return error(422, 'DATO_INVALIDO', 'Las observaciones no pueden superar los 1000 caracteres.')
+
+  const intervencion = await intervenciones.crear({
+    rescate_id: rescate.id, denuncia_id: denuncia.id, fecha_intervencion: fechaIntervencion,
+    resultado, observaciones: (observaciones ?? '').trim(), registrado_en: new Date().toISOString(),
+  })
+  return { resultado: { mensaje: 'La intervención se guardó correctamente.', rescate_id: rescate.id, estado: 'en_terreno', estado_rescate: rescate.estado, intervencion } }
 }

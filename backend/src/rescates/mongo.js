@@ -1,7 +1,7 @@
 // Repositorio de rescates en MongoDB. La unicidad la garantizan índices únicos parciales:
 // a lo más un rescate ACTIVO por equipo y uno por denuncia, aunque lleguen peticiones simultáneas.
 import mongoose from 'mongoose'
-import { ESTADOS_RESCATE_ACTIVOS } from './dominio.js'
+import { ESTADOS_RESCATE_ACTIVOS, RESULTADOS_INTERVENCION } from './dominio.js'
 
 const esquema = new mongoose.Schema({
   id: { type: Number, required: true, unique: true },
@@ -17,12 +17,22 @@ esquema.index({ equipo_id: 1 }, { unique: true, partialFilterExpression: { activ
 esquema.index({ denuncia_id: 1 }, { unique: true, partialFilterExpression: { activo: true } })
 
 const Rescate = mongoose.models.Rescate || mongoose.model('Rescate', esquema)
+// HU-06: una fila por cada intervención registrada (el historial del rescate).
+const Intervencion = mongoose.models.IntervencionRescate || mongoose.model('IntervencionRescate', new mongoose.Schema({
+  id: { type: Number, required: true, unique: true },
+  rescate_id: { type: Number, required: true, index: true },
+  denuncia_id: { type: Number, required: true },
+  fecha_intervencion: { type: String, required: true },
+  resultado: { type: String, required: true, enum: RESULTADOS_INTERVENCION },
+  observaciones: { type: String, default: '' },
+  registrado_en: { type: String, required: true },
+}, { versionKey: false }), 'intervenciones')
 const Contador = mongoose.models.ContadorRescate || mongoose.model('ContadorRescate',
   new mongoose.Schema({ _id: String, n: Number }, { versionKey: false }))
 
 const limpio = (d) => { const { _id, activo, ...r } = d.toObject(); return r }
 
-export async function prepararMongo() { await Rescate.init() } // crea los índices antes de recibir tráfico
+export async function prepararMongo() { await Rescate.init(); await Intervencion.init() } // crea los índices antes de recibir tráfico
 
 export function rescatesEnMongo() {
   return {
@@ -39,5 +49,18 @@ export function rescatesEnMongo() {
       }
     },
     async eliminar(id) { await Rescate.deleteOne({ id }) },
+    async buscar(id) { return Rescate.findOne({ id }, '-_id id denuncia_id equipo_id animal_id lugar estado').lean() },
+    async listar() { return Rescate.find({}, '-_id id denuncia_id equipo_id animal_id lugar estado').sort({ id: -1 }).lean() },
+    async cambiarEstado(id, estado) { await Rescate.updateOne({ id }, { $set: { estado, activo: ESTADOS_RESCATE_ACTIVOS.includes(estado) } }) },
+  }
+}
+
+export function intervencionesEnMongo() {
+  return {
+    async crear(datos) {
+      const { n } = await Contador.findOneAndUpdate({ _id: 'intervenciones' }, { $inc: { n: 1 } }, { upsert: true, new: true })
+      return limpio(await Intervencion.create({ ...datos, id: n }))
+    },
+    async listar(rescateId) { return Intervencion.find({ rescate_id: rescateId }, '-_id').sort({ id: -1 }).lean() },
   }
 }
