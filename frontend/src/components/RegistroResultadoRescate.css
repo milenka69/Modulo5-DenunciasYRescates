@@ -1,0 +1,36 @@
+/* Estilos del formulario de resultado del rescate. Todas las clases empiezan con "rr-"
+   para no afectar al resto de la aplicación. Usa las variables de color del tema. */
+.rr { padding: 24px 28px; background: var(--card); border: 1px solid var(--border); border-radius: 18px; color: var(--text); margin-bottom: 24px; }
+.rr h2 { margin: 0 0 8px; font-size: 19px; font-weight: 600; }
+.rr h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+.rr-texto { margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.rr-aviso { margin: 0 0 16px; padding: 12px 14px; border-radius: 10px; font-size: 14px; }
+.rr-aviso-ok { color: #176b47; background: #d9f5e6; }
+.rr-aviso-error { color: #b62d39; background: #fde8ea; }
+.dark .rr-aviso-ok { color: #9be3bd; background: #163b2b; }
+.dark .rr-aviso-error { color: #ff9ca4; background: #3b1a20; }
+.rr-campo { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.rr-campo label { font-size: 14px; font-weight: 600; }
+.rr-campo input, .rr-campo select, .rr-campo textarea { width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--page); color: var(--text); font: inherit; font-size: 14px; }
+.rr-campo input:focus, .rr-campo select:focus, .rr-campo textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #1556a61a; }
+.rr-campo textarea { resize: vertical; }
+.rr-campo :disabled { opacity: .6; cursor: not-allowed; }
+.rr-tarjeta { margin-bottom: 18px; padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+.rr-estado-tarjeta { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.rr-estado { display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 600; }
+.rr-estado-otro { color: #925f10; background: #fff4d6; }
+.rr-estado-terreno { color: #176b47; background: #d9f5e6; }
+.rr-boton-iniciar { padding: 9px 16px; border: 1px solid #21845b; border-radius: 8px; background: transparent; color: #21845b; font-weight: 600; }
+.rr-boton-iniciar:hover:not(:disabled) { background: #eaf8f0; }
+.rr-boton-guardar { width: 100%; min-height: 46px; border: 0; border-radius: 8px; background: #286bc2; color: #fff; font-size: 15px; font-weight: 600; }
+.rr-boton-guardar:hover:not(:disabled) { background: #205aaa; }
+.rr-boton-guardar:disabled, .rr-boton-iniciar:disabled { opacity: .6; cursor: not-allowed; }
+.rr-info dl { margin: 0; display: grid; gap: 12px; }
+.rr-info dt { color: var(--muted); font-size: 13px; }
+.rr-info dd { margin: 2px 0 0; font-size: 14px; }
+.rr-registro { padding: 14px 0; border-bottom: 1px solid var(--border); }
+.rr-registro:last-child { border-bottom: 0; }
+.rr-registro-cabecera { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.rr-registro-cabecera span { color: var(--muted); font-size: 13px; }
+.rr-registro p { margin: 0; color: var(--muted); font-size: 14px; }
+@media (max-width: 720px) { .rr { padding: 18px; } }
