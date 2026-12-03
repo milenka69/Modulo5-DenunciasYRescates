@@ -1,0 +1,49 @@
+.consulta-denuncias { padding: 24px 28px 30px; }
+.consulta-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.consulta-eyebrow { margin: 0 0 7px; color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: .12em; }
+.consulta-heading h2 { margin: 0; font-size: 20px; }
+.consulta-total { color: var(--muted); font-size: 13px; }
+.consulta-intro { margin: 12px 0 20px; color: var(--muted); line-height: 1.6; }
+.consulta-tabs { display: flex; gap: 8px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+.consulta-tabs button { padding: 10px 16px; border: 0; border-bottom: 3px solid transparent; color: var(--muted); background: transparent; font: inherit; font-weight: 600; cursor: pointer; }
+.consulta-tabs button.is-active { border-bottom-color: var(--accent); color: var(--accent); }
+.consulta-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
+.consulta-filters label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; }
+.consulta-filters .consulta-wide { grid-column: span 2; }
+.consulta-filters input, .consulta-filters select { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; color: var(--text); background: var(--card); font: inherit; }
+.consulta-filter-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.consulta-filter-actions button, .consulta-message button { min-height: 40px; padding: 9px 15px; border: 1px solid var(--accent); border-radius: 9px; color: #fff; background: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+.consulta-filter-actions .consulta-clear { color: var(--accent); background: transparent; }
+.consulta-list { display: grid; gap: 14px; margin-top: 22px; }
+.consulta-card { padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+.consulta-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.consulta-case-id { color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .03em; }
+.consulta-card h3 { margin: 6px 0 0; font-size: 17px; }
+.consulta-status { padding: 6px 10px; border-radius: 999px; color: var(--accent); background: var(--page); font-size: 12px; white-space: nowrap; }
+.consulta-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 14px; color: var(--muted); font-size: 13px; }
+.consulta-description { margin: 14px 0 0; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.consulta-details { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+.consulta-details summary { color: var(--accent); cursor: pointer; font-size: 14px; font-weight: 600; }
+.consulta-details dl { display: grid; gap: 10px; margin: 14px 0; }
+.consulta-details dl div { display: grid; grid-template-columns: minmax(100px, 150px) 1fr; gap: 12px; }
+.consulta-details dt { color: var(--muted); font-size: 13px; }
+.consulta-details dd { margin: 0; overflow-wrap: anywhere; }
+.consulta-history { display: grid; gap: 8px; margin: 18px 0 0; padding-left: 20px; }
+.consulta-history li { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; }
+.consulta-history time { color: var(--muted); text-align: right; }
+.consulta-message { margin-top: 22px; padding: 38px 20px; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); text-align: center; }
+.consulta-message h3 { margin: 0 0 8px; color: var(--text); font-size: 16px; }
+.consulta-message p { margin: 0 0 16px; line-height: 1.6; }
+.consulta-error { border-style: solid; color: #b62d39; }
+.consulta-error h3 { color: #b62d39; }
+.consulta-pagination { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 20px; }
+.consulta-pagination button { min-height: 38px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; color: var(--text); background: var(--card); cursor: pointer; }
+.consulta-pagination button:disabled { cursor: not-allowed; opacity: .5; }
+.consulta-pagination span { color: var(--muted); font-size: 13px; }
+@media (max-width: 720px) {
+  .consulta-denuncias { padding: 20px 16px 24px; }
+  .consulta-filters .consulta-wide { grid-column: auto; }
+  .consulta-card-heading { flex-direction: column; }
+  .consulta-history li { flex-direction: column; gap: 2px; }
+  .consulta-history time { text-align: left; }
+}

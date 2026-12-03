@@ -1,5 +1,4 @@
 import mongoose from 'mongoose'
-import { hashContact } from '../utils/contactVerification.js'
 import { tokenizeSearchText } from '../utils/searchTokens.js'
 
 const reportSchema = new mongoose.Schema(
@@ -10,6 +9,18 @@ const reportSchema = new mongoose.Schema(
       trim: true,
       unique: true,
       immutable: true,
+      match: /^(?:DEN|RES)-\d{4}-\d{4}$/,
+      validate: {
+        validator(value) {
+          const prefix = this.type === 'Denuncia'
+            ? 'DEN'
+            : this.type === 'Rescate'
+              ? 'RES'
+              : null
+          return Boolean(prefix && typeof value === 'string' && value.startsWith(`${prefix}-`))
+        },
+        message: 'El identificador debe corresponder al tipo de caso.',
+      },
     },
     type: {
       type: String,
@@ -24,8 +35,7 @@ const reportSchema = new mongoose.Schema(
     sector: { type: String, required: true, trim: true, maxlength: 120 },
     date: { type: Date, required: true, index: true },
     responsible: { type: String, required: true, trim: true, maxlength: 120, select: false },
-    contactEmailHash: { type: String, select: false },
-    contactPhoneHash: { type: String, select: false },
+    ownerRutHash: { type: String, required: true, immutable: true, select: false },
     status: {
       type: String,
       enum: ['Ingresada', 'Asignada', 'En terreno', 'Resuelta', 'Cerrada'],
@@ -43,38 +53,14 @@ const reportSchema = new mongoose.Schema(
       }],
       default: [],
     },
-    visibility: {
-      type: String,
-      enum: ['private', 'public'],
-      default: 'private',
-      required: true,
-      index: true,
-    },
     publicSearchTerms: { type: [String], default: [], select: false },
     sectorTokens: { type: [String], default: [], select: false },
+    responsibleTokens: { type: [String], default: [], select: false },
   },
   { timestamps: true, collection: 'denuncias' },
 )
 
-reportSchema.virtual('ownerEmail').set(function setOwnerEmail(value) {
-  this.$locals.ownerEmail = value
-})
-
-reportSchema.virtual('ownerPhone').set(function setOwnerPhone(value) {
-  this.$locals.ownerPhone = value
-})
-
 reportSchema.pre('validate', function updateSearchTokens() {
-  if (this.$locals.ownerEmail) {
-    this.contactEmailHash = hashContact('email', this.$locals.ownerEmail)
-  }
-  if (this.$locals.ownerPhone) {
-    this.contactPhoneHash = hashContact('phone', this.$locals.ownerPhone)
-  }
-  if (this.isNew && !this.contactEmailHash && !this.contactPhoneHash) {
-    this.invalidate('ownerEmail', 'Debe registrar un correo electrónico o un teléfono para consultar el estado.')
-  }
-
   this.publicSearchTerms = tokenizeSearchText([
     this.id,
     this.type,
@@ -84,6 +70,7 @@ reportSchema.pre('validate', function updateSearchTokens() {
     this.status,
   ].join(' '))
   this.sectorTokens = tokenizeSearchText(this.sector)
+  this.responsibleTokens = tokenizeSearchText(this.responsible)
 })
 
 reportSchema.pre('save', function trackStatusChange() {
@@ -94,7 +81,9 @@ reportSchema.pre('save', function trackStatusChange() {
 
 reportSchema.index({ publicSearchTerms: 1 })
 reportSchema.index({ sectorTokens: 1, date: -1 })
-reportSchema.index({ visibility: 1, type: 1, status: 1, date: -1 })
+reportSchema.index({ responsibleTokens: 1, date: -1 })
+reportSchema.index({ ownerRutHash: 1, type: 1, date: -1 })
+reportSchema.index({ type: 1, status: 1, date: -1 })
 
 const Report = mongoose.model('Report', reportSchema)
 

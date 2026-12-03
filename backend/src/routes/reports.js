@@ -1,17 +1,27 @@
 import { Router } from 'express'
+import mongoose from 'mongoose'
 import Report from '../models/Report.js'
-import { buildReportSearch } from '../services/reportSearch.js'
-import { buildStatusLookup } from '../services/statusLookup.js'
+import { buildReportSearch, normalizeReportId } from '../services/reportSearch.js'
 
 const router = Router()
-const publicFields = 'id type animal title sector date status'
+const reportFields = 'id type animal title +description +location sector date +responsible status statusHistory -_id'
+
+router.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store')
+  if (mongoose.connection.readyState !== 1) {
+    return res.status(503).json({
+      error: { codigo: 'BASE_NO_DISPONIBLE', mensaje: 'La consulta de denuncias no está disponible en este momento.' },
+    })
+  }
+  return next()
+})
 
 router.get('/', async (req, res) => {
-  const { filter, page, limit } = buildReportSearch(req.query)
+  const { filter, page, limit } = buildReportSearch(req.query, req.usuario)
   const skip = (page - 1) * limit
   const [items, total] = await Promise.all([
     Report.find(filter)
-      .select(`${publicFields} -_id`)
+      .select(reportFields)
       .sort({ date: -1, _id: 1 })
       .skip(skip)
       .limit(limit)
@@ -19,7 +29,7 @@ router.get('/', async (req, res) => {
     Report.countDocuments(filter),
   ])
 
-  res.json({
+  return res.json({
     items,
     total,
     page,
@@ -28,37 +38,19 @@ router.get('/', async (req, res) => {
   })
 })
 
-router.post('/:id/estado', async (req, res) => {
-  const filter = buildStatusLookup(req.params.id, req.body)
-  const report = await Report.findOne(filter)
-    .select('id status statusHistory updatedAt')
+router.get('/:id', async (req, res) => {
+  const { filter } = buildReportSearch({}, req.usuario)
+  const report = await Report.findOne({
+    ...filter,
+    id: normalizeReportId(req.params.id),
+  })
+    .select(reportFields)
     .lean()
 
   if (!report) {
     return res.status(404).json({
-      error: 'No encontramos una denuncia con ese ID y los datos de contacto ingresados. Verifícalos e inténtalo nuevamente.',
+      error: { codigo: 'DENUNCIA_NO_ENCONTRADA', mensaje: 'No se encontró el caso solicitado o no tienes permiso para verlo.' },
     })
-  }
-
-  return res.json({
-    id: report.id,
-    status: report.status,
-    statusHistory: report.statusHistory?.length
-      ? report.statusHistory
-      : [{ status: report.status, changedAt: report.updatedAt }],
-  })
-})
-
-router.get('/:id', async (req, res) => {
-  const report = await Report.findOne({
-    id: req.params.id,
-    visibility: 'public',
-  })
-    .select(`${publicFields} -_id`)
-    .lean()
-
-  if (!report) {
-    return res.status(404).json({ error: 'No se encontró el reporte solicitado.' })
   }
   return res.json(report)
 })

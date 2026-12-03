@@ -4,9 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "test": "node --test test/*.test.js",
     "start": "node src/server.js",
-    "test": "node --test",
-    "migrate:public-search": "node src/scripts/migratePublicSearch.js"
+    "dev": "node --watch src/server.js"
   },
   "keywords": [],
   "author": "",

@@ -1,4 +1,5 @@
 import { tokenizeSearchText } from '../utils/searchTokens.js'
+import { hashReportOwnerRut } from '../utils/reportOwner.js'
 
 const reportTypes = new Set(['Denuncia', 'Rescate'])
 const reportStatuses = new Set([
@@ -10,10 +11,10 @@ const reportStatuses = new Set([
 ])
 
 export class SearchParameterError extends Error {
-  constructor(message) {
+  constructor(message, statusCode = 400) {
     super(message)
     this.name = 'SearchParameterError'
-    this.statusCode = 400
+    this.statusCode = statusCode
   }
 }
 
@@ -70,18 +71,25 @@ function readPositiveInteger(params, name, defaultValue, maximum) {
   return parsed
 }
 
-export function buildReportSearch(params) {
+export function buildReportSearch(params, user) {
   const query = readStringParam(params, 'q')
   const type = readEnumParam(params, 'type', reportTypes)
   const status = readEnumParam(params, 'status', reportStatuses)
   const date = readDateParam(params)
   const sector = readStringParam(params, 'sector')
+  const responsible = user?.perfil === 'funcionario'
+    ? readStringParam(params, 'responsible')
+    : ''
   const page = readPositiveInteger(params, 'page', 1, 100000)
   const limit = readPositiveInteger(params, 'limit', 20, 100)
-  const filter = { visibility: 'public' }
+  let filter
 
-  if (params.responsible !== undefined) {
-    throw new SearchParameterError('El filtro por responsable no está disponible en la búsqueda pública.')
+  if (user?.perfil === 'funcionario') {
+    filter = {}
+  } else if (user?.perfil === 'vecino' || user?.perfil === 'comunitario') {
+    filter = { ownerRutHash: hashReportOwnerRut(user.rut) }
+  } else {
+    throw new SearchParameterError('El perfil no está autorizado para consultar denuncias.', 403)
   }
 
   if (query) {
@@ -101,5 +109,24 @@ export function buildReportSearch(params) {
     }
     filter.sectorTokens = { $all: terms }
   }
+  if (responsible) {
+    const terms = tokenizeSearchText(responsible)
+    if (!terms.length) {
+      throw new SearchParameterError('El responsable debe incluir al menos una palabra o número.')
+    }
+    filter.responsibleTokens = { $all: terms }
+  }
   return { filter, page, limit }
+}
+
+export function normalizeReportId(value) {
+  if (typeof value !== 'string') {
+    throw new SearchParameterError('Ingresa un identificador de denuncia válido.')
+  }
+
+  const id = value.trim().toUpperCase()
+  if (!/^(?:DEN|RES)-\d{4}-\d{4}$/.test(id)) {
+    throw new SearchParameterError('El ID debe tener el formato DEN-AAAA-NNNN o RES-AAAA-NNNN.')
+  }
+  return id
 }
