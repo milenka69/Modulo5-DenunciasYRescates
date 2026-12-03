@@ -7,7 +7,21 @@ const caseTypes = [
   { value: 'Denuncia', label: 'Denuncias' },
   { value: 'Rescate', label: 'Rescates' },
 ]
-const statuses = ['Ingresada', 'Asignada', 'En terreno', 'Resuelta', 'Cerrada']
+const statuses = [
+  'Ingresada',
+  'Asignada',
+  'En terreno',
+  'Resuelta',
+  'Cerrada',
+  'Sin ubicar',
+  'Descartada',
+  'Pendiente',
+  'En camino',
+  'Rescatado',
+  'Fallido',
+  'Cancelado',
+  'Completado',
+]
 
 function formatDate(value) {
   const date = new Date(value)
@@ -27,7 +41,7 @@ function formatStatusDate(value) {
   }).format(date)
 }
 
-export default function ConsultaDenuncias({ usuario }) {
+export default function ConsultaDenuncias({ usuario, refreshKey = 0 }) {
   const esFuncionario = usuario.perfil === 'funcionario'
   const [activeType, setActiveType] = useState('Denuncia')
   const [filters, setFilters] = useState({
@@ -66,7 +80,7 @@ export default function ConsultaDenuncias({ usuario }) {
       })
 
     return () => controller.abort()
-  }, [activeType, appliedFilters, page, retry])
+  }, [activeType, appliedFilters, page, retry, refreshKey])
 
   function updateFilter(event) {
     const { name, value } = event.target
@@ -193,7 +207,7 @@ export default function ConsultaDenuncias({ usuario }) {
                   <summary>Ver detalles e historial</summary>
                   <dl>
                     <div><dt>Ubicación</dt><dd>{report.location}</dd></div>
-                    <div><dt>Responsable</dt><dd>{report.responsible}</dd></div>
+                    <div><dt>Responsable</dt><dd>{report.responsible || 'Sin asignar'}</dd></div>
                   </dl>
                   {report.statusHistory?.length > 0 && (
                     <ol className="consulta-history">

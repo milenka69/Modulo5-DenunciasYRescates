@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 
 test('cookie sessions, CSRF, permissions, revocation and throttling', async t => {
-  let profile = 'vecino', revoked = false
+  let profile = 'vecino', revoked = false, rut = '11111111-1'
   const core = createServer(async (req, res) => {
     let text = ''
     for await (const chunk of req) text += chunk
@@ -15,7 +15,7 @@ test('cookie sessions, CSRF, permissions, revocation and throttling', async t =>
       res.writeHead(401); res.end(JSON.stringify({error:{codigo:'USUARIO_NO_ENCONTRADO'}})); return
     }
     if (revoked) { res.writeHead(401); res.end('{}'); return }
-    res.end(JSON.stringify({token:'secret-core-token',rut:'11111111-1',nombre:'Test',perfil:profile,expira:new Date(Date.now()+60000).toISOString()}))
+    res.end(JSON.stringify({token:'secret-core-token',rut,nombre:'Test',perfil:profile,expira:new Date(Date.now()+60000).toISOString()}))
   })
   core.listen(0, '127.0.0.1'); await once(core, 'listening')
   const probe = createServer(); probe.listen(0, '127.0.0.1'); await once(probe,'listening')
@@ -43,6 +43,48 @@ test('cookie sessions, CSRF, permissions, revocation and throttling', async t =>
   const current = await fetch(base+'/actual',{headers:{Cookie}})
   assert.equal(current.status,200)
   assert.equal((await current.json()).token,undefined)
+  const createCase = await fetch(`http://127.0.0.1:${port}/api/denuncias`,{
+    method:'POST',
+    headers:{...headers,Cookie},
+    body:JSON.stringify({titulo:'Animal en riesgo',tipoAnimal:'Perro',ubicacion:'Plaza central',descripcion:'Necesita revisión'})
+  })
+  assert.equal(createCase.status,201)
+  const createdPayload = await createCase.json()
+  assert.match(createdPayload.denuncia.caseId,/^DEN-\d{4}-\d{4}$/)
+  assert.equal('ownerRutHash' in createdPayload.denuncia,false)
+  assert.equal('denuncianteId' in createdPayload.denuncia,false)
+  const ownCases = await fetch(`http://127.0.0.1:${port}/api/denuncias?type=Denuncia`,{headers:{Cookie}})
+  assert.equal(ownCases.status,200)
+  const ownCasesPayload = await ownCases.json()
+  assert.equal(ownCasesPayload.total,1)
+  assert.equal(ownCasesPayload.items[0].id,createdPayload.denuncia.caseId)
+  assert.equal(ownCasesPayload.items[0].type,'Denuncia')
+  assert.equal('ownerRutHash' in ownCasesPayload.items[0],false)
+  assert.equal('denuncianteId' in ownCasesPayload.items[0],false)
+  rut = '22222222-2'
+  const otherLogin = await login({rut,clave:'correcta'})
+  const otherCookie = otherLogin.headers.get('set-cookie').split(';')[0]
+  const otherCases = await fetch(`http://127.0.0.1:${port}/api/denuncias?type=Denuncia`,{headers:{Cookie:otherCookie}})
+  assert.equal((await otherCases.json()).total,0)
+  rut = '11111111-1'
+  profile = 'funcionario'
+  const assignRescue = await fetch(`http://127.0.0.1:${port}/api/denuncias/${createdPayload.denuncia.id}/rescates`,{
+    method:'POST',
+    headers:{...headers,Cookie},
+    body:JSON.stringify({equipo_id:1,lugar:'Plaza central'})
+  })
+  assert.equal(assignRescue.status,201)
+  const staffRescues = await fetch(`http://127.0.0.1:${port}/api/denuncias?type=Rescate`,{headers:{Cookie}})
+  const staffRescuesPayload = await staffRescues.json()
+  assert.equal(staffRescuesPayload.total,1)
+  assert.match(staffRescuesPayload.items[0].id,/^RES-\d{4}-\d{4}$/)
+  profile = 'vecino'
+  const ownRescues = await fetch(`http://127.0.0.1:${port}/api/denuncias?type=Rescate`,{headers:{Cookie}})
+  assert.equal((await ownRescues.json()).total,1)
+  rut = '22222222-2'
+  const otherRescues = await fetch(`http://127.0.0.1:${port}/api/denuncias?type=Rescate`,{headers:{Cookie:otherCookie}})
+  assert.equal((await otherRescues.json()).total,0)
+  rut = '11111111-1'
   profile = 'admin'
   assert.equal((await fetch(base+'/actual',{headers:{Cookie}})).status,403)
   profile = 'vecino'

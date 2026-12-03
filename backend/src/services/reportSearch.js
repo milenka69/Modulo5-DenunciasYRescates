@@ -8,6 +8,14 @@ const reportStatuses = new Set([
   'En terreno',
   'Resuelta',
   'Cerrada',
+  'Sin ubicar',
+  'Descartada',
+  'Pendiente',
+  'En camino',
+  'Rescatado',
+  'Fallido',
+  'Cancelado',
+  'Completado',
 ])
 
 export class SearchParameterError extends Error {
@@ -42,19 +50,16 @@ function readEnumParam(params, name, allowedValues) {
 
 function readDateParam(params) {
   const value = readStringParam(params, 'date', 10)
-  if (!value) return null
+  if (!value) return ''
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     throw new SearchParameterError('La fecha debe tener formato AAAA-MM-DD.')
   }
 
-  const start = new Date(`${value}T00:00:00.000Z`)
-  if (Number.isNaN(start.getTime()) || start.toISOString().slice(0, 10) !== value) {
+  const parsed = new Date(`${value}T00:00:00.000Z`)
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
     throw new SearchParameterError('La fecha no existe.')
   }
-
-  const end = new Date(start)
-  end.setUTCDate(end.getUTCDate() + 1)
-  return { $gte: start, $lt: end }
+  return value
 }
 
 function readPositiveInteger(params, name, defaultValue, maximum) {
@@ -82,41 +87,28 @@ export function buildReportSearch(params, user) {
     : ''
   const page = readPositiveInteger(params, 'page', 1, 100000)
   const limit = readPositiveInteger(params, 'limit', 20, 100)
-  let filter
 
-  if (user?.perfil === 'funcionario') {
-    filter = {}
-  } else if (user?.perfil === 'vecino' || user?.perfil === 'comunitario') {
-    filter = { ownerRutHash: hashReportOwnerRut(user.rut) }
-  } else {
+  let ownerRutHash = ''
+  if (user?.perfil === 'vecino' || user?.perfil === 'comunitario') {
+    ownerRutHash = hashReportOwnerRut(user.rut)
+  } else if (user?.perfil !== 'funcionario') {
     throw new SearchParameterError('El perfil no está autorizado para consultar denuncias.', 403)
   }
 
-  if (query) {
-    const terms = tokenizeSearchText(query)
-    if (!terms.length) {
-      throw new SearchParameterError('La búsqueda debe incluir al menos una palabra o número.')
-    }
-    filter.publicSearchTerms = { $all: terms }
+  const queryTokens = tokenizeSearchText(query)
+  const sectorTokens = tokenizeSearchText(sector)
+  const responsibleTokens = tokenizeSearchText(responsible)
+  if (query && !queryTokens.length) {
+    throw new SearchParameterError('La búsqueda debe incluir al menos una palabra o número.')
   }
-  if (type) filter.type = type
-  if (status) filter.status = status
-  if (date) filter.date = date
-  if (sector) {
-    const terms = tokenizeSearchText(sector)
-    if (!terms.length) {
-      throw new SearchParameterError('El sector debe incluir al menos una palabra o número.')
-    }
-    filter.sectorTokens = { $all: terms }
+  if (sector && !sectorTokens.length) {
+    throw new SearchParameterError('El sector debe incluir al menos una palabra o número.')
   }
-  if (responsible) {
-    const terms = tokenizeSearchText(responsible)
-    if (!terms.length) {
-      throw new SearchParameterError('El responsable debe incluir al menos una palabra o número.')
-    }
-    filter.responsibleTokens = { $all: terms }
+  if (responsible && !responsibleTokens.length) {
+    throw new SearchParameterError('El responsable debe incluir al menos una palabra o número.')
   }
-  return { filter, page, limit }
+
+  return { queryTokens, type, status, date, sectorTokens, responsibleTokens, ownerRutHash, page, limit }
 }
 
 export function normalizeReportId(value) {
