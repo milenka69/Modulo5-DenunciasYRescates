@@ -23,6 +23,12 @@ id_ed25519*
 .DS_Store
 Thumbs.db
 *.local
+.local/
+services/nucleo-tr-local/
+uploads/
+*.bson
+*.wt
+*.rdb
 
 # Respaldos y volcados de datos
 *.bak

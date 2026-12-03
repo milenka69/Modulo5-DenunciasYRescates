@@ -4,18 +4,13 @@ import { hashReportOwnerRut } from '../utils/reportOwner.js'
 const reportTypes = new Set(['Denuncia', 'Rescate'])
 const reportStatuses = new Set([
   'Ingresada',
+  'En evaluación',
   'Asignada',
   'En terreno',
   'Resuelta',
   'Cerrada',
   'Sin ubicar',
   'Descartada',
-  'Pendiente',
-  'En camino',
-  'Rescatado',
-  'Fallido',
-  'Cancelado',
-  'Completado',
 ])
 
 export class SearchParameterError extends Error {
@@ -80,6 +75,7 @@ export function buildReportSearch(params, user) {
   const query = readStringParam(params, 'q')
   const type = readEnumParam(params, 'type', reportTypes)
   const status = readEnumParam(params, 'status', reportStatuses)
+  const rescueStatus = readEnumParam(params, 'rescueStatus', new Set(['pendiente', 'en_camino', 'rescatado', 'derivado', 'fallido']))
   const date = readDateParam(params)
   const sector = readStringParam(params, 'sector')
   const responsible = user?.perfil === 'funcionario'
@@ -108,7 +104,7 @@ export function buildReportSearch(params, user) {
     throw new SearchParameterError('El responsable debe incluir al menos una palabra o número.')
   }
 
-  return { queryTokens, type, status, date, sectorTokens, responsibleTokens, ownerRutHash, page, limit }
+  return { queryTokens, type, status, rescueStatus, date, sectorTokens, responsibleTokens, ownerRutHash, page, limit }
 }
 
 export function normalizeReportId(value) {
@@ -117,7 +113,7 @@ export function normalizeReportId(value) {
   }
 
   const id = value.trim().toUpperCase()
-  if (!/^(?:DEN|RES)-\d{4}-\d{4}$/.test(id)) {
+  if (!/^(?:DEN|RES)-\d{4}-\d{4,}$/.test(id)) {
     throw new SearchParameterError('El ID debe tener el formato DEN-AAAA-NNNN o RES-AAAA-NNNN.')
   }
   return id

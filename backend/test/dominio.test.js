@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { asignarEquipo, listarEquipos } from '../src/rescates/dominio.js'
-import { rescatesEnMemoria, denunciasEnMemoria, animalesEnMemoria } from '../src/rescates/memoria.js'
+import { asignarEquipo, listarEquipos } from '../src/services/rescates.js'
+import { rescatesEnMemoria, denunciasEnMemoria, animalesEnMemoria } from '../src/repositories/memoria.js'
 
 // Denuncias de prueba (las reales son del módulo de denuncias).
 function entorno(extra = {}) {
   return {
     denuncias: denunciasEnMemoria([
-      { id: 1, estado: 'ingresada' }, { id: 2, estado: 'ingresada' },
+      { id: 1, estado: 'en_evaluacion' }, { id: 2, estado: 'en_evaluacion' },
       { id: 3, estado: 'cerrada' }, { id: 4, estado: 'sin_ubicar' },
     ]),
     rescates: rescatesEnMemoria(),
@@ -35,7 +35,7 @@ test('CP-03 al asignar, la denuncia pasa a asignada', async () => {
 test('CP-04 si falla, la denuncia conserva su estado', async () => {
   const e = entorno(); await asignarEquipo(1, datos(1), e)
   await asignarEquipo(2, datos(1), e)
-  assert.equal((await e.denuncias.buscar(2)).estado, 'ingresada')
+  assert.equal((await e.denuncias.buscar(2)).estado, 'en_evaluacion')
 })
 test('CP-05 equipo ocupado: 409', async () => {
   const e = entorno(); await asignarEquipo(1, datos(1), e)

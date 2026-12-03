@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { actualizarEstadoRescate, consultarEstadoRescate, listarRescates } from '../src/rescates/dominio.js'
-import { rescatesEnMemoria, denunciasEnMemoria, intervencionesEnMemoria } from '../src/rescates/memoria.js'
+import { actualizarEstadoRescate, consultarEstadoRescate, listarRescates } from '../src/services/rescates.js'
+import { rescatesEnMemoria, denunciasEnMemoria, intervencionesEnMemoria } from '../src/repositories/memoria.js'
 
 function preparar(estadoDenuncia = 'asignada') {
   return {
-    rescates: rescatesEnMemoria([{ id: 1, denuncia_id: 7, equipo_id: 1, animal_id: null, lugar: 'Calle 1', estado: 'pendiente' }]),
+    rescates: rescatesEnMemoria([{ id: 1, denuncia_id: 7, equipo_id: 1, animal_id: null, lugar: 'Calle 1', estado: estadoDenuncia === 'en_terreno' ? 'en_camino' : 'pendiente' }]),
     denuncias: denunciasEnMemoria([{ id: 7, estado: estadoDenuncia }]),
     intervenciones: intervencionesEnMemoria(),
   }
@@ -44,12 +44,12 @@ test('guardar intervención válida y verla en el historial', async () => {
   const r = preparar('en_terreno')
   const x = await actualizarEstadoRescate(1, ok, r)
   assert.equal(x.resultado.intervencion.observaciones, 'Todo bien')
-  await actualizarEstadoRescate(1, { ...ok, resultado: 'No encontrado', fechaIntervencion: '2026-12-02' }, r)
+  await actualizarEstadoRescate(1, { ...ok, resultado: 'Derivado a veterinario', fechaIntervencion: '2026-12-02' }, r)
   const d = (await consultarEstadoRescate(1, r)).detalle
   assert.equal(d.intervenciones.length, 2)
-  assert.equal(d.intervenciones[0].resultado, 'No encontrado') // la más nueva primero
+  assert.equal(d.intervenciones[0].resultado, 'Derivado a veterinario') // la más nueva primero
   assert.equal(d.equipo.nombre, 'Equipo Alfa')
-  assert.equal(d.estado, 'en_terreno')
+  assert.equal(d.estado, 'resuelta')
 })
 test('validaciones de la intervención: 422', async () => {
   const r = preparar('en_terreno')

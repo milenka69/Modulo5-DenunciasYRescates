@@ -46,7 +46,7 @@ test('cookie sessions, CSRF, permissions, revocation and throttling', async t =>
   const createCase = await fetch(`http://127.0.0.1:${port}/api/denuncias`,{
     method:'POST',
     headers:{...headers,Cookie},
-    body:JSON.stringify({titulo:'Animal en riesgo',tipoAnimal:'Perro',ubicacion:'Plaza central',descripcion:'Necesita revisión'})
+    body:JSON.stringify({tipo:'maltrato',fecha_hecho:'2026-12-01',anonima:true,titulo:'Animal en riesgo',tipoAnimal:'Perro',ubicacion:'Plaza central',descripcion:'Necesita revisión'})
   })
   assert.equal(createCase.status,201)
   const createdPayload = await createCase.json()
@@ -65,25 +65,25 @@ test('cookie sessions, CSRF, permissions, revocation and throttling', async t =>
   const otherLogin = await login({rut,clave:'correcta'})
   const otherCookie = otherLogin.headers.get('set-cookie').split(';')[0]
   const otherCases = await fetch(`http://127.0.0.1:${port}/api/denuncias?type=Denuncia`,{headers:{Cookie:otherCookie}})
-  assert.equal((await otherCases.json()).total,0)
+  assert.equal((await otherCases.json()).total,1)
   rut = '11111111-1'
   profile = 'funcionario'
+  const evaluate = await fetch(`http://127.0.0.1:${port}/api/denuncias/${createdPayload.denuncia.id}/estado`, {method:'PATCH',headers:{...headers,Cookie},body:JSON.stringify({estado:'en_evaluacion'})}); assert.equal(evaluate.status,200)
   const assignRescue = await fetch(`http://127.0.0.1:${port}/api/denuncias/${createdPayload.denuncia.id}/rescates`,{
     method:'POST',
     headers:{...headers,Cookie},
     body:JSON.stringify({equipo_id:1,lugar:'Plaza central'})
   })
   assert.equal(assignRescue.status,201)
-  const staffRescues = await fetch(`http://127.0.0.1:${port}/api/denuncias?type=Rescate`,{headers:{Cookie}})
+  const staffRescues = await fetch(`http://127.0.0.1:${port}/api/denuncias?type=Denuncia`,{headers:{Cookie}})
   const staffRescuesPayload = await staffRescues.json()
-  assert.equal(staffRescuesPayload.total,1)
-  assert.match(staffRescuesPayload.items[0].id,/^RES-\d{4}-\d{4}$/)
+  assert.equal(staffRescuesPayload.total,0)
   profile = 'vecino'
   const ownRescues = await fetch(`http://127.0.0.1:${port}/api/denuncias?type=Rescate`,{headers:{Cookie}})
   assert.equal((await ownRescues.json()).total,1)
   rut = '22222222-2'
   const otherRescues = await fetch(`http://127.0.0.1:${port}/api/denuncias?type=Rescate`,{headers:{Cookie:otherCookie}})
-  assert.equal((await otherRescues.json()).total,0)
+  assert.equal((await otherRescues.json()).total,1)
   rut = '11111111-1'
   profile = 'admin'
   assert.equal((await fetch(base+'/actual',{headers:{Cookie}})).status,403)

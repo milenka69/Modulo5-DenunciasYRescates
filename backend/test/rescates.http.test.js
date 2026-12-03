@@ -26,15 +26,15 @@ before(async () => {
     }
     if (req.method === 'GET' && req.url === '/api/nucleo/sesiones/actual') return u ? json(200, u) : json(401, {})
     const m = req.url.match(/^\/api\/registro\/animales\/(.+)$/)
-    if (m) return !u ? json(401, {}) : animalesNucleo.includes(decodeURIComponent(m[1])) ? json(200, { id: m[1] }) : json(404, {})
+    if (m) return !u ? json(401, {}) : animalesNucleo.includes(decodeURIComponent(m[1])) ? json(200, { animalId: m[1], nombre: 'Prueba', especie: 'perro', estado: 'registrado' }) : json(404, {})
     json(404, {})
   })
   await new Promise((r) => nucleo.listen(0, r))
   process.env.NUCLEO_URL = `http://localhost:${nucleo.address().port}`
   process.env.FRONTEND_URL = ORIGEN
   delete process.env.MONGODB_URI
-  const mod = await import('../src/server.js')
-  memoria = await import('../src/rescates/memoria.js')
+  const mod = await import('../src/app.js')
+  memoria = await import('../src/repositories/memoria.js')
   repos = mod.repos
   servidor = mod.app.listen(0); await new Promise((r) => servidor.once('listening', r))
   base = `http://localhost:${servidor.address().port}`
@@ -42,7 +42,7 @@ before(async () => {
 after(() => { servidor.closeAllConnections?.(); servidor.close(); nucleo.closeAllConnections?.(); nucleo.close() })
 beforeEach(() => {
   repos.rescates = memoria.rescatesEnMemoria()
-  repos.denuncias = memoria.denunciasEnMemoria([{ id: 1, estado: 'ingresada' }, { id: 2, estado: 'ingresada' }])
+  repos.denuncias = memoria.denunciasEnMemoria([{ id: 1, estado: 'en_evaluacion' }, { id: 2, estado: 'en_evaluacion' }])
 })
 
 const cab = (cookie) => ({ 'Content-Type': 'application/json', Origin: ORIGEN, 'X-Requested-With': 'Modulo5', ...(cookie ? { Cookie: cookie } : {}) })

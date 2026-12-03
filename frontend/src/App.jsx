@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import InicioSesion from './components/InicioSesion.jsx'
-import PaginaInicio from './components/PaginaInicio.jsx'
-import EstructuraAplicacion from './components/EstructuraAplicacion.jsx'
+import InicioSesion from './components/sesion/InicioSesion.jsx'
+import PaginaInicio from './pages/PaginaInicio.jsx'
+import EstructuraAplicacion from './components/layout/EstructuraAplicacion.jsx'
 import { solicitarSesion, eliminarSesion } from './services/auth.js'
 
 const sessionKey = 'modulo5.sesion'

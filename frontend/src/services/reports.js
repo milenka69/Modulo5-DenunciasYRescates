@@ -1,4 +1,4 @@
-const apiUrl = (import.meta.env?.VITE_API_URL || '/api').replace(/\/$/, '')
+import { request } from '../api/http.js'
 
 export async function fetchReports(filters, { signal } = {}) {
   const search = new URLSearchParams()
@@ -8,11 +8,7 @@ export async function fetchReports(filters, { signal } = {}) {
     }
   }
 
-  const response = await fetch(`${apiUrl}/denuncias?${search}`, {
-    credentials: 'include',
-    headers: { Accept: 'application/json' },
-    signal,
-  })
+  const response = await request('/denuncias?' + search, { signal })
 
   let payload
   try {

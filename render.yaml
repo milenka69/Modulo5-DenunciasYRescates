@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: modulo5-denunciasyrescates
+    runtime: node
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/denuncias/salud
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 24
+      - key: TRUST_PROXY
+        value: "1"
+      - key: VITE_API_URL
+        value: /api
+      - key: NUCLEO_URL
+        value: https://nucleo-tr.onrender.com
+      - key: MONGODB_URI
+        sync: false
+      - key: REPORT_OWNER_SECRET
+        sync: false

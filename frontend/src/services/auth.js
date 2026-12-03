@@ -1,14 +1,10 @@
-const apiUrl = (import.meta.env?.VITE_API_URL || '/api').replace(/\/$/, '')
+import { request } from '../api/http.js'
 
 export async function solicitarSesion({ rut, clave, actual = false, recordar = false, signal }) {
-  const headers = { 'Content-Type': 'application/json' }
-  headers['X-Requested-With'] = 'Modulo5'
-  const response = await fetch(`${apiUrl}/auth/sesiones${actual ? '/actual' : ''}`, {
+  const response = await request('/auth/sesiones' + (actual ? '/actual' : ''), {
     method: actual ? 'GET' : 'POST',
-    credentials: 'include',
-    headers,
-    body: actual ? undefined : JSON.stringify({ rut: rut.replace(/\./g, '').trim().toUpperCase(), clave, recordar }),
-    signal: signal || AbortSignal.timeout(20000),
+    body: actual ? undefined : { rut: rut.replace(/\./g, '').trim().toUpperCase(), clave, recordar },
+    signal, timeout: 20000,
   })
   const body = await response.text()
   let data
@@ -43,9 +39,9 @@ export async function solicitarSesion({ rut, clave, actual = false, recordar = f
   return data
 }
 
-// Colocar API de denuncias y rescates aquí al tener el contrato listo.
+
 
 export async function eliminarSesion() {
-  const response = await fetch(apiUrl + '/auth/sesiones/actual', { method:'DELETE', signal: AbortSignal.timeout(20000), credentials:'include', headers:{'X-Requested-With':'Modulo5'} })
+  const response = await request('/auth/sesiones/actual', { method: 'DELETE', timeout: 20000 })
   if (!response.ok) throw new Error('No se pudo cerrar sesión. Inténtalo nuevamente.')
 }

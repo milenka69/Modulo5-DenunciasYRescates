@@ -1,0 +1,18 @@
+.gestion-panel { padding: 22px; background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 12px; }
+.gestion-form, .gestion-animal { display: grid; gap: 14px; margin: 14px 0; }
+.gestion-form label, .gestion-animal label { display: grid; gap: 6px; color: var(--text); font-size: 14px; }
+.gestion-form input, .gestion-form select, .gestion-form textarea, .gestion-animal input { width: 100%; background: var(--input); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 11px; font: inherit; }
+.gestion-animal { border: 1px solid var(--border); border-radius: 9px; padding: 15px; }
+.gestion-animal p { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.gestion-panel button, .gestion-form button, .gestion-animal button { padding: 10px 15px; background: var(--page); color: var(--accent); border: 1px solid var(--border); border-radius: 8px; font: inherit; }
+.gestion-panel button:disabled, .gestion-form button:disabled { opacity: .6; cursor: wait; }
+.gestion-acciones { display: flex; flex-wrap: wrap; gap: 9px; }
+.gestion-form .gestion-check { display: flex; align-items: center; gap: 10px; }
+.gestion-check input { width: auto; }
+.gestion-error { color: #bc303b; }
+.dark .gestion-error { color: #ff9b9b; }
+.gestion-panel article { border-top: 1px solid var(--border); padding: 12px 0; }
+.gestion-panel dl { overflow-wrap: anywhere; }
+
+.denuncia-foto { display: block; max-width: 100%; max-height: 460px; object-fit: contain; border-radius: 10px; margin: 16px 0; }
+.gestion-panel > section { margin-top: 18px; }
