@@ -1,10 +1,16 @@
 {
   "name": "modulo5-denuncias-y-rescates",
   "private": true,
-  "engines": { "node": "24.x" },
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "build": "npm ci --prefix backend --omit=dev && npm ci --prefix frontend --include=dev && npm run build --prefix frontend",
     "start": "npm start --prefix backend",
     "test": "npm test --prefix backend && npm test --prefix frontend"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "mongoose": "^9.13.2"
   }
 }

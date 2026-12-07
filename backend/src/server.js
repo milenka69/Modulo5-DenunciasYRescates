@@ -20,7 +20,7 @@ export async function iniciar() {
   assertReportOwnerSecret()
   app.listen(port, () => console.log(`API del módulo 5 en http://localhost:${port}`))
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) iniciar().catch(() => {
-  console.error('No se pudo iniciar la API. Revisa MONGODB_URI, REPORT_OWNER_SECRET y la disponibilidad de MongoDB.')
+if (process.argv[1] === fileURLToPath(import.meta.url)) iniciar().catch((err) => {
+  console.error('No se pudo iniciar la API. Revisa MONGODB_URI, REPORT_OWNER_SECRET y la disponibilidad de MongoDB.', err.message);
   process.exitCode = 1
 })
