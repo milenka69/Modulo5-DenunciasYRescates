@@ -15,7 +15,7 @@ export default function RegistroDenuncia({ usuario, onDenunciaCreada }) {
     const form = event.currentTarget
     const fields = new FormData(form)
     setError('')
-    setMensaje(`Denuncia ${data.denuncia.caseId} registrada.`)
+    setMensaje('')
     setOcupado(true)
     try {
       let fotografia
@@ -43,7 +43,7 @@ export default function RegistroDenuncia({ usuario, onDenunciaCreada }) {
     } catch (failure) { setError(failure.message) } finally { setOcupado(false) }
   }
   if (usuario.perfil === 'funcionario') return null
-  return <section className="gestion-panel">
+  return <section className="gestion-panel" style={{ marginTop: '20px' }}>
     <h2>Registrar denuncia</h2>
     {mensaje && <p role="status">{mensaje}</p>}
     {error && <p role="alert" className="gestion-error">{error}</p>}
@@ -57,7 +57,7 @@ export default function RegistroDenuncia({ usuario, onDenunciaCreada }) {
       <label className="gestion-check"><input type="checkbox" checked={anonima} onChange={e => setAnonima(e.target.checked)} /> Denuncia anónima</label>
       {!anonima && <><p>Nombre del denunciante: {usuario.nombre}</p><label>Correo de contacto<input type="email" name="correo" required maxLength={254} /></label></>}
       <label>Fotografía opcional · máximo 5 MB<input key={`foto-${version}`} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" onChange={e => setFoto(e.target.files?.[0] || null)} /></label>
-      <button disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar denuncia'}</button>
+      <button disabled={ocupado}>{ocupado ? 'Enviando…' : 'Enviar denuncia'}</button>
     </form>
   </section>
 }
