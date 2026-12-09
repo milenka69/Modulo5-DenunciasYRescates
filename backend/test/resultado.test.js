@@ -6,7 +6,7 @@ import { rescatesEnMemoria, denunciasEnMemoria, intervencionesEnMemoria } from '
 function preparar(estadoDenuncia = 'asignada') {
   return {
     rescates: rescatesEnMemoria([{ id: 1, denuncia_id: 7, equipo_id: 1, animal_id: null, lugar: 'Calle 1', estado: estadoDenuncia === 'en_terreno' ? 'en_camino' : 'pendiente' }]),
-    denuncias: denunciasEnMemoria([{ id: 7, estado: estadoDenuncia }]),
+    denuncias: denunciasEnMemoria([{ id: 7, estado: estadoDenuncia, fechaRegistro: '2026-12-01T15:00:00.000Z',}]),
     intervenciones: intervencionesEnMemoria(),
   }
 }

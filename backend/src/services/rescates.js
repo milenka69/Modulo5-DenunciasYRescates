@@ -102,11 +102,17 @@ export async function consultarEstadoRescate(rescateId, { rescates, denuncias, i
   const rescate = await rescates.buscar(rescateId)
   if (!rescate) return error(404, 'RESCATE_NO_ENCONTRADO', `No existe un rescate con id ${rescateId}.`)
   const denuncia = await denuncias.buscar(rescate.denuncia_id)
+  const fechaIngreso = denuncia?.fechaRegistro
+    ? new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'America/Santiago',
+      }).format(new Date(denuncia.fechaRegistro))
+    : null
   const equipo = EQUIPOS.find((e) => e.id === rescate.equipo_id) ?? null
   return {
     detalle: {
       rescate_id: rescate.id, denuncia_id: rescate.denuncia_id, estado: denuncia?.estado ?? null,
       estado_rescate: rescate.estado, equipo, lugar: rescate.lugar, animal_id: rescate.animal_id ?? null,
+      fecha_ingreso: fechaIngreso,
       intervenciones: await intervenciones.listar(rescate.id),
     },
   }
@@ -114,6 +120,11 @@ export async function consultarEstadoRescate(rescateId, { rescates, denuncias, i
 
 const esFechaValida = (f) =>
   typeof f === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f) && new Date(f + 'T00:00:00Z').toISOString().slice(0, 10) === f
+
+const fechaActualChile = () =>
+  new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'America/Santiago',
+  }).format(new Date())
 
 // PATCH /rescates/:id/estado. Dos usos:
 //   { estado: 'en_terreno' }                                                -> iniciar (asignada -> en_terreno)
@@ -159,6 +170,25 @@ export async function actualizarEstadoRescate(rescateId, datos, { rescates, denu
   if (estadoCanonico(denuncia.estado) !== 'en_terreno' && !falloAntesDeSalir) return error(409, 'ESTADO_INVALIDO', 'Primero debes iniciar la intervención.')
   if (!fechaIntervencion || !resultado) return error(422, 'DATO_INVALIDO', 'Debes completar la fecha y el resultado de la intervención.')
   if (!esFechaValida(fechaIntervencion)) return error(422, 'DATO_INVALIDO', 'La fecha de intervención no es válida (formato AAAA-MM-DD).')
+  const fechaIngreso = denuncia.fechaRegistro
+    ? new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'America/Santiago',
+    }).format(new Date(denuncia.fechaRegistro))
+   : null
+
+  if (!fechaIngreso || !esFechaValida(fechaIngreso)) {
+    return error(422, 'DATO_INVALIDO', 'No se pudo determinar la fecha de ingreso de la denuncia.')
+  }
+
+  const hoy = fechaActualChile()
+
+  if (fechaIntervencion < fechaIngreso || fechaIntervencion > hoy) {
+    return error(
+      422,
+      'FECHA_FUERA_DE_RANGO',
+      `La fecha debe estar entre ${fechaIngreso} y ${hoy}.`
+    )
+  }
   if (!RESULTADOS_INTERVENCION.includes(resultado)) return error(422, 'DATO_INVALIDO', `El resultado debe ser uno de: ${RESULTADOS_INTERVENCION.join(', ')}.`)
   if (observaciones !== undefined && typeof observaciones !== 'string') return error(422, 'DATO_INVALIDO', 'Las observaciones deben ser texto.')
   if ((observaciones ?? '').trim().length > 1000) return error(422, 'DATO_INVALIDO', 'Las observaciones no pueden superar los 1000 caracteres.')

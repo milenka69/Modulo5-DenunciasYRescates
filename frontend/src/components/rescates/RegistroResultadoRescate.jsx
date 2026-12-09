@@ -158,7 +158,7 @@ export default function RegistroResultadoRescate({ usuario, onResultSaved }) {
             <form onSubmit={guardar} noValidate>
               <div className="rr-campo">
                 <label htmlFor="rr-fecha">Fecha de intervención</label>
-                <input id="rr-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} disabled={detalle.estado !== 'en_terreno'} />
+                <input id="rr-fecha" type="date" value={fecha} min={detalle.fecha_ingreso || undefined} max={new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Santiago', }).format(new Date())} onChange={(e) => setFecha(e.target.value)} disabled={detalle.estado !== 'en_terreno'}/>
               </div>
               <div className="rr-campo">
                 <label htmlFor="rr-resultado">Resultado de la misión</label>
