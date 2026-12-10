@@ -68,9 +68,18 @@ Las pruebas automatizadas simulan respuestas HTTP del núcleo de forma aislada. 
 
 ## Tabla de historias de usuario
 
-|ID|HISTORIAS|ENCARGADO|ESTADO|
-|HU-01|Como vecino o usuario comunitario, quiero registrar una denuncia de maltrato o abandono animal con control de acceso por perfil, para reportar el caso al municipio |makarenajelvez-alt|Funciona|
-|HU-03|Como vecino, quiero consultar el estado de mi denuncia con su número, para saber si ya fue atendida|BryanInacap|Funciona|
-|HU-05|Como funcionario, quiero asignar un equipo de rescate a una denuncia, para que alguien se haga cargo del caso |kirkinator67Jeff|Funciona|
-|HU-06|Como integrante del equipo de rescate, quiero registrar el resultado de mi intervención, para dejar constancia del estado del animal. |milenka69|Funciona|
-|HU-08|Como funcionario, quiero vincular el animal rescatado con su registro o tutor, para identificarlo. |SebastianSV69|Funciona|
+
+HU-01 - Como vecino o usuario comunitario, quiero registrar una denuncia de maltrato o abandono animal con control de acceso por perfil, para reportar el caso al municipio.
+makarenajelvez-alt - Funciona
+
+HU-03 - Como vecino, quiero consultar el estado de mi denuncia con su número, para saber si ya fue atendida.
+BryanInacap - Funciona
+
+HU-05 - Como funcionario, quiero asignar un equipo de rescate a una denuncia, para que alguien se haga cargo del caso.
+kirkinator67Jeff - Funciona
+
+HU-06 - Como integrante del equipo de rescate, quiero registrar el resultado de mi intervención, para dejar constancia del estado del animal.
+milenka69 - Funciona
+
+HU-08 - Como funcionario, quiero vincular el animal rescatado con su registro o tutor, para identificarlo.
+SebastianSV69 - Funciona
